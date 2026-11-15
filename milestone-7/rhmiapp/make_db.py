@@ -72,6 +72,7 @@ TEXTS = {1: "Android Auto", 2: "Android Auto: Connecting...",   # 2 = entry text
          339: "Waiting for Bluetooth device",   # 339 = no phone on Bluetooth (rhmiapp-90)
          340: "No usable Wi-Fi in car: use USB",                   # rhmiapp-91
          341: "Can't use WiFi Direct: set SSID name manually",     # rhmiapp-91 (NBT_WFD_SSID)
+         600: "iPhone Mirroring", 601: "Show iPhone screen",   # 600/601 = mirroring entry + page (rhmiapp-97-mirror)
 
 
          44: "CarPlay compatibility",   # 44 = CarPlay compatibility checkbox (rhmiapp-54-cpcompat)

@@ -48,6 +48,7 @@
       <raAction id="425"/>
       <raAction id="426"/>
       <raAction id="248"/>
+      <raAction id="601"/>
     </actions>
     <models>
       <textIdModel id="3" textId="1">
@@ -230,6 +231,18 @@
         <synonyms/>
       </textIdModel>
       <raBoolModel id="250"/>
+      <!-- iPhone Mirroring page (hmiState 610): status + how-to lines (Richtext, filled by the app), Show row -->
+      <raDataModel id="602" modelType="Richtext"/>
+      <raDataModel id="603" modelType="Richtext"/>
+      <raDataModel id="604" modelType="Richtext"/>
+      <raDataModel id="605" modelType="Richtext"/>
+      <raDataModel id="606" modelType="Richtext"/>
+      <textIdModel id="607" textId="601">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="608" textId="600">
+        <synonyms/>
+      </textIdModel>
     </models>
     <events>
       <focusEvent id="54" target="16"/>
@@ -237,6 +250,7 @@
       <focusEvent id="51" targetModel="41"/>
       <focusEvent id="52" target="13"/>
       <focusEvent id="53" target="10"/>
+      <focusEvent id="609" target="610"/>
     </events>
     <hmiStates>
       <hmiState id="10" text="Android Auto" textModel="3">
@@ -366,7 +380,39 @@
           <radiobutton action="425" id="466" model="454" text="Rolls-Royce"/>
         </components>
       </hmiState>
-      </hmiStates>
+      <!-- iPhone Mirroring (rhmiapp-97-mirror): opened by the "iPhone Mirroring" entry (raAction 600, focusEvent 609).
+           Appended after the last state so the 50000+n numbering of the existing states does not move. -->
+      <hmiState id="610" text="iPhone Mirroring" textModel="608">
+        <components>
+          <label id="612" model="602" text="Status">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="613" model="603" text="1.">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="614" model="604" text="Wi-Fi">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="615" model="605" text="2.">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="616" model="606" text="Mirroring">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <button action="601" id="611" model="607" text="Show iPhone screen"/>
+        </components>
+      </hmiState>
+    </hmiStates>
   </pluginApp>
   <!-- One-press entry "Open Android Auto" (raAction 2), right after the menu entry. Property 55 is its UUID: without
        one, iDrive refuses to store a plugin entry on a favourite key. Keep the UUID fixed: a new one orphans keys
@@ -394,6 +440,40 @@
       <hmiState id="110" text="Open Android Auto" textModel="103">
         <components>
           <image id="111" model="112">
+            <properties>
+              <property id="3" value="true"/>
+              <property id="9" value="549"/>
+              <property id="10" value="484"/>
+              <property id="20" value="0"/>
+              <property id="21" value="0"/>
+            </properties>
+          </image>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+<!-- "iPhone Mirroring" entry (raAction 600): starts nbt-aad if needed (it runs the AirPlay receiver) and opens
+       hmiState 610 with the status and the steps. -->
+  <pluginApp applicationType="Custom" applicationWeight="198" entryButtonFocusID="32754" insertAfterFocusID="32753" insertStateID="20" text="iPhone Mirroring">
+    <comment/>
+    <entryButton action="600" id="617" model="618" imageModel="619" previewModel="620">
+      <properties/>
+    </entryButton>
+    <actions>
+      <raAction id="600"/>
+    </actions>
+    <models>
+      <textIdModel id="618" textId="600">
+        <synonyms/>
+      </textIdModel>
+      <imageIdModel id="619" imageId="55001"/>
+      <imageIdModel id="621" imageId="55002"/>
+      <raPreviewModel id="620" modelType="StatePreview" previewState="622"/>
+    </models>
+    <hmiStates>
+      <hmiState id="622" text="iPhone Mirroring" textModel="618">
+        <components>
+          <image id="623" model="621">
             <properties>
               <property id="3" value="true"/>
               <property id="9" value="549"/>
