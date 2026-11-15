@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 #include "mirror_input.hpp"
+#include "audio/browser_audio.hpp"
+#include "audio/config.hpp"
 #include "video_manager.hpp"
 
 #include <arpa/inet.h>
@@ -28,6 +30,39 @@ static int s_listen = -1;
 static pid_t s_receiver = -1;
 
 bool mirrorActive() { return s_active; }
+
+// Mirror audio (mirror_input.hpp): our own BrowserAudio, set up at the first audio message. ponytail: never freed,
+// one per process; the AA session's instance (browser mode) is never playing at the same time, AA ends mirroring.
+static BrowserAudio* s_audio = NULL;
+static bool s_audio_failed = false;
+static MirrorAudioGate s_gate;
+static const uint8_t kMirrorAudioChannel = 9;   // the AA media channel: BrowserAudio's MEDIA stream
+
+static void mirrorAudio(const uint8_t* pcm, size_t len) {
+    if (s_audio_failed || len < 4) return;
+    if (!s_audio) {
+        const char* en = getenv("NBT_MIRROR_AUDIO");
+        s_audio = new BrowserAudio();
+        if ((en && en[0] == '0') || !s_audio->init(readBrowserConfig())) {
+            printf("[Mirror] audio %s\n", (en && en[0] == '0') ? "off (NBT_MIRROR_AUDIO=0)"
+                                                                : "dropped: the browser audio shim is missing");
+            s_audio_failed = true;
+            return;
+        }
+        printf("[Mirror] audio through the browser source\n");
+    }
+    bool changed;
+    const bool play = s_gate.block(MirrorAudioGate::audible(pcm, len), (uint32_t)(len * 1000u / (44100u * 4u)), &changed);
+    if (changed) s_audio->onStreamState(kMirrorAudioChannel, play, 44100, 2);
+    if (play) s_audio->onFrame(kMirrorAudioChannel, pcm, len, 0);
+}
+
+static void mirrorAudioEnd() {
+    if (!s_audio || s_audio_failed) return;
+    if (s_gate.started()) s_audio->onStreamState(kMirrorAudioChannel, false, 0, 0);
+    s_gate.reset();
+    s_audio->onSessionEnded();   // stops the mixer, closes the device, removes the connection
+}
 
 static bool readAll(int fd, uint8_t* p, size_t n) {
     while (n) {
@@ -75,9 +110,12 @@ static void serveClient(int fd) {
             }
             if (c < len) s_video->postVideoFrame(buf, c, len - c, 0);   // takes buf's bytes (no copy); resized next round
             if (++frames == 1) printf("[Mirror] first frame (%u bytes, %u bytes SPS/PPS)\n", len, (unsigned)c);
+        } else if (hdr[0] == 3) {
+            mirrorAudio(len ? &buf[0] : NULL, len);
         }
     }
     s_active = false;
+    mirrorAudioEnd();
     // Android Auto's connect already reset the size and re-prepared the decoder; endSession() would drop its SPS/PPS.
     if (!aa_took_over) {
         s_video->endSession();
