@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
-// Host test for the mirror input's SPS/PPS split (g++ -Isrc tests/test_mirror_input.cpp).
+// Host test for the mirror input's SPS/PPS split and audio gate (g++ -Isrc tests/test_mirror_input.cpp).
 #include "mirror_input.hpp"
 #include <assert.h>
 #include <stdio.h>
@@ -25,6 +25,22 @@ int main() {
     assert(nbt::leadingConfigLen(short3, sizeof(short3)) == 10);
 
     assert(nbt::leadingConfigLen(idr, 3) == 0);   // truncated
+
+    // Audio gate: silence never starts the stream, sound does, kMirrorQuietMs of silence stops it again.
+    const uint8_t quiet[] = { 0x05, 0x00, 0xf6, 0xff };   // +5, -10: decoder noise
+    const uint8_t loud[] = { 0x00, 0x00, 0x00, 0x10 };    // +4096
+    assert(!nbt::MirrorAudioGate::audible(quiet, sizeof(quiet)));
+    assert(nbt::MirrorAudioGate::audible(loud, sizeof(loud)));
+    nbt::MirrorAudioGate gate;
+    bool changed;
+    assert(!gate.block(false, 11, &changed) && !changed);
+    assert(gate.block(true, 11, &changed) && changed);
+    for (uint32_t t = 11; t < nbt::kMirrorQuietMs; t += 11) assert(gate.block(false, 11, &changed) && !changed);
+    assert(!gate.block(false, 11, &changed) && changed);   // quiet long enough: stopped
+    assert(!gate.block(false, 11, &changed) && !changed);
+    assert(gate.block(true, 11, &changed) && changed);     // a pause shorter than the hold keeps it
+    assert(gate.block(false, 1000, &changed) && !changed);
+    assert(gate.block(true, 11, &changed) && !changed);
     printf("test_mirror_input: OK\n");
     return 0;
 }
