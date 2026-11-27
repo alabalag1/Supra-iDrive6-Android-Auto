@@ -26,6 +26,13 @@ int main() {
 
     assert(nbt::leadingConfigLen(idr, 3) == 0);   // truncated
 
+    // Controller input over the mirrored picture: keys / tilts (down) and turns step aside; push, releases, resets do not.
+    assert(nbt::mirrorStepsAside(1, true, false, false));     // MENU down
+    assert(!nbt::mirrorStepsAside(1, false, false, false));   // its release
+    assert(nbt::mirrorStepsAside(2, false, false, false));    // knob turn
+    assert(!nbt::mirrorStepsAside(1, true, true, false));     // push
+    assert(!nbt::mirrorStepsAside(1, false, false, true));    // made-up release (link reset)
+
     // Audio gate: silence never starts the stream, sound does, kMirrorQuietMs of silence stops it again.
     const uint8_t quiet[] = { 0x05, 0x00, 0xf6, 0xff };   // +5, -10: decoder noise
     const uint8_t loud[] = { 0x00, 0x00, 0x00, 0x10 };    // +4096

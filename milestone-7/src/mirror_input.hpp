@@ -56,6 +56,14 @@ private:
     uint32_t quiet_ms_;
 };
 
+// Controller input while an iPhone mirroring picture is on screen (nbt-aad's knob handler): the iPhone takes no car
+// input, so a key press (MENU, BACK, COM...), a tilt or a turn means the driver wants iDrive and the picture steps aside,
+// like MENU leaving CarPlay; the iPhone Mirroring page's "Show iPhone screen" brings it back. Not the knob push: iDrive
+// selects what is focused under the picture, usually that same "Show iPhone screen" row, which would show it again.
+inline bool mirrorStepsAside(int kind, bool down, bool push, bool cancel) {
+    return !cancel && (kind == 2 || (kind == 1 && down && !push));
+}
+
 // Byte length of the SPS / PPS NAL units (types 7, 8) at the start of an Annex-B access unit; 0 if it does not start
 // with one, n if the whole unit is config. The mirror input posts them through postCodecConfig(), the way Android
 // Auto delivers its codec config.

@@ -377,6 +377,7 @@ static const char* const kPdcFile = "/dev/shmem/nbt-aad-pdc";
 // every daemon start report "Android Auto on screen" for one tick (app log: hold fired, then 'stepped aside: event
 // 50 -> iDrive main menu' a second later, before any phone was connected).
 static volatile sig_atomic_t g_inputToPhone = 0;
+static volatile sig_atomic_t g_mirrorShown = 0;   // an iPhone mirroring picture is on screen (no input channel)
 static const char* const kGearFile = "/dev/shmem/nbt-aad-gear";
 // Car day/night (iDrive app: CDS vehicle.dayNightChangeOver, message "daynight <n>", /dev/shmem/nbt-aad-daynight at
 // start). Mapped the way factory CarPlay does (HmiMain3D CHmiCarPlayService::onDayNightChangeOver @0x4583a4):
@@ -2149,6 +2150,14 @@ static void onKnobEvent(const nbt::car::CcsEvent& ev, void* user) {
         s->postKeyEvent(ev.keycode, ev.down != 0);
         return;
     }
+    // iPhone mirroring on screen: the iPhone takes no car input and iDrive already acts on its copy of the key, so the
+    // picture steps aside for iDrive (car 2026-11-27: the menus moved unseen under the picture). See mirrorStepsAside().
+    if (g_mirrorShown && nbt::mirrorStepsAside(ev.kind, ev.down != 0, ev.keycode == nbt::AAK_DPAD_CENTER, ev.cancel != 0)) {
+        printf("[Knob] %s while the iPhone is mirrored: iDrive gets the screen\n", ev.what ? ev.what : "input");
+        g_mirrorShown = 0;   // one request; the main loop sets it again once the picture is back
+        g_hideReq = 1;
+        return;
+    }
     if (!g_inputToPhone) return;   // knob drives iDrive while it owns the screen
     if (ev.kind == 1 && ev.keycode == nbt::AAK_HOME) {
         if (menuOpensIdrive()) {
@@ -2982,6 +2991,7 @@ int main(int argc, char* argv[]) {
             }
         }
         g_inputToPhone = (want && act) ? 1 : 0;
+        g_mirrorShown = (want && !act && live) ? 1 : 0;
         nbt::setTouchOwned(g_inputToPhone != 0);      // UDP 30567 goes back to the HMI whenever iDrive has the screen
         const bool previewGeometryChanged = video.setFavouritePreview(want && favouritePeek);
         if (previewGeometryChanged && !favouritePeek) {
